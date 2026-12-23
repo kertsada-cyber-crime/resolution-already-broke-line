@@ -1,30 +1,58 @@
-"""The Resolution I Already Broke: One Funny Line.
+"""A one-line confession about a New Year's resolution already abandoned.
 
-Writes one funny line (89 characters) confessing the New Year's
-resolution the writer already broke, and how they broke it,
-to /output/entry.txt. The line is fixed so the output is
-byte-identical on every run.
+This script produces a single unchanging sentence: the author vows to
+answer messages more quickly, then proceeds to ignore that very promise
+for three whole weeks. Because the sentence is frozen, each execution
+writes the exact same bytes to the entry file.
 """
 
-import os
+from pathlib import Path
 
 LINE = (
     "I resolved to reply to texts faster, "
     "then left my own resolution on read for three weeks."
 )
 
-# The entry is a single fixed line; guard against accidental edits
-# changing its length (the bounty expects exactly 89 characters).
-EXPECTED_LENGTH = 89
+# The sentence must stay at this length; the bounty pins it to 89
+# characters, so any accidental edit is caught here at once.
+LINE_LENGTH = 89
+
+# Destination of the finished entry.
+DESTINATION = Path("/output/entry.txt")
+
+
+def validate_line(sentence: str) -> str:
+    """Confirm the sentence is fit to publish, then hand it back unchanged.
+
+    The checks run in a deliberate order: first that we actually received
+    text, next that it is not blank, and only then that its length matches
+    the fixed size the bounty requires.
+    """
+    if not isinstance(sentence, str):
+        raise TypeError("entry must be a string")
+    if not sentence.strip():
+        raise ValueError("entry must not be empty")
+    measured = len(sentence)
+    if measured != LINE_LENGTH:
+        raise ValueError(
+            f"entry must be {LINE_LENGTH} characters, got {measured}"
+        )
+    return sentence
+
+
+def write_line(sentence: str, target: Path) -> None:
+    """Persist the validated sentence to the target path, verbatim.
+
+    The parent folder is created when missing, and the sentence is written
+    exactly as given, with no trailing newline appended.
+    """
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(sentence, encoding="utf-8", newline="")
 
 
 def main() -> None:
-    assert len(LINE) == EXPECTED_LENGTH, (
-        f"LINE must be {EXPECTED_LENGTH} characters, got {len(LINE)}"
-    )
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8", newline="") as f:
-        f.write(LINE)
+    checked = validate_line(LINE)
+    write_line(checked, DESTINATION)
 
 
 if __name__ == "__main__":
